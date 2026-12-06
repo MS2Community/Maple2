@@ -21,6 +21,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="Maple2.Server.Tests" />
         <ProjectReference Include="..\Maple2.Model\Maple2.Model.csproj" />
         <ProjectReference Include="..\Maple2.Tools\Maple2.Tools.csproj" />
     </ItemGroup>

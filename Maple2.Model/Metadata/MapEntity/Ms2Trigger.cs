@@ -30,7 +30,9 @@ public record Ms2TriggerCamera(
 public record Ms2TriggerCube(
     int TriggerId,
     bool Visible)
-: Ms2Trigger(TriggerId, Visible);
+: Ms2Trigger(TriggerId, Visible) {
+    public ObjectWeapon? ObjectWeapon { get; init; }
+}
 
 public record Ms2TriggerEffect(
     int TriggerId,
