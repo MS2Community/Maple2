@@ -8,21 +8,24 @@ using Maple2.Server.Game.Packets;
 namespace Maple2.Server.Game.Util;
 
 public static class DamageCalculator {
+    internal static bool UsesCombatEvasion(Type casterType) => !typeof(FieldActor).IsAssignableFrom(casterType);
+
     public static (DamageType, long) CalculateDamage(IActor caster, IActor target, DamagePropertyRecord property) {
         // Check block
         if (Damage.TriggerCompulsionEvent(target.Buffs.TotalCompulsionRate(BuffCompulsionEventType.BlockChance, property.SkillId))) {
             return (DamageType.Block, 0);
         }
 
-        // Check evase
-        if (Damage.TriggerCompulsionEvent(target.Buffs.TotalCompulsionRate(BuffCompulsionEventType.EvasionChanceOverride, property.SkillId))) {
-            return (DamageType.Miss, 0);
-        }
+        // Field-owned environmental skills have no combat accuracy stats.
+        if (UsesCombatEvasion(caster.GetType())) {
+            if (Damage.TriggerCompulsionEvent(target.Buffs.TotalCompulsionRate(BuffCompulsionEventType.EvasionChanceOverride, property.SkillId))) {
+                return (DamageType.Miss, 0);
+            }
 
-        // Get hit rate
-        if (Damage.Evade(target.Buffs.GetResistance(BasicAttribute.Accuracy), target.Stats.Values[BasicAttribute.Evasion].Total, target.Stats.Values[BasicAttribute.Dexterity].Total,
-                caster.Stats.Values[BasicAttribute.Accuracy].Total, caster.Buffs.GetResistance(BasicAttribute.Evasion), caster.Stats.Values[BasicAttribute.Luck].Total, property.SuperArmorBreak)) {
-            return (DamageType.Miss, 0);
+            if (Damage.Evade(target.Buffs.GetResistance(BasicAttribute.Accuracy), target.Stats.Values[BasicAttribute.Evasion].Total, target.Stats.Values[BasicAttribute.Dexterity].Total,
+                    caster.Stats.Values[BasicAttribute.Accuracy].Total, caster.Buffs.GetResistance(BasicAttribute.Evasion), caster.Stats.Values[BasicAttribute.Luck].Total, property.SuperArmorBreak)) {
+                return (DamageType.Miss, 0);
+            }
         }
 
         var damageType = DamageType.Normal;
