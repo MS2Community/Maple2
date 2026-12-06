@@ -16,6 +16,8 @@ public enum SkillSource {
 }
 
 public class FieldSkill : FieldEntity<SkillMetadata> {
+    internal const int UnlimitedFireCount = int.MaxValue;
+
     public IActor Caster { get; init; }
     public SkillSource Source { get; init; } = SkillSource.Region;
     public int Interval { get; }
@@ -40,7 +42,7 @@ public class FieldSkill : FieldEntity<SkillMetadata> {
         Caster = caster;
         Points = points;
         Interval = interval;
-        FireCount = int.MaxValue;
+        FireCount = UnlimitedFireCount;
         NextTick = Field.FieldTick + interval;
     }
 
@@ -49,9 +51,14 @@ public class FieldSkill : FieldEntity<SkillMetadata> {
         Caster = caster;
         Points = points;
         Interval = interval;
-        FireCount = fireCount;
+        FireCount = NormalizeTriggerFireCount(fireCount);
         NextTick = Field.FieldTick + interval;
     }
+
+    // A trigger count of zero runs until the script disables the skill.
+    internal static int NormalizeTriggerFireCount(int fireCount) => fireCount == 0 ? UnlimitedFireCount : fireCount;
+
+    internal static int ConsumeFireCount(int fireCount) => fireCount == UnlimitedFireCount ? fireCount : fireCount - 1;
 
     // TODO: check if duration of field skill is correct.
     // Example: Heaven's Wrath says duration is 20s but it's lasting ~22s (Probably the splash.Delay being added to the endTick).
@@ -231,9 +238,7 @@ public class FieldSkill : FieldEntity<SkillMetadata> {
             FireCount = 0;
             NextTick = long.MaxValue;
         } else {
-            if (FireCount != int.MaxValue) {
-                FireCount--;
-            }
+            FireCount = ConsumeFireCount(FireCount);
 
             if (FireCount <= 0) {
                 NextTick = long.MaxValue;
