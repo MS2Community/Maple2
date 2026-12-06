@@ -7,22 +7,12 @@ namespace Maple2.Server.Game.Model.ActorStateComponent;
 
 public class BattleState {
     private readonly FieldNpc actor;
+    private readonly TargetNodeSelectionState targetSelection = new();
 
-    public NodeTargetType TargetType {
-        get {
-            if (targetNode is null) {
-                return NodeTargetType.Near;
-            }
-
-            return targetNode.Type;
-        }
-    }
+    public NodeTargetType TargetType => targetSelection.TargetType;
     public TargetNode? TargetNode {
-        get => targetNode;
-        set {
-            targetNode = value;
-            changedTargetType = false;
-        }
+        get => targetSelection.Node;
+        set => targetSelection.Set(value);
     }
     public bool KeepBattle = false;
     public bool CanBattle = true;
@@ -31,8 +21,6 @@ public class BattleState {
     public IActor? Target { get; private set; }
     public IActor? GrabbedUser { get; set; }
     private long nextTargetSearchTick = 0;
-    private bool changedTargetType = false;
-    private TargetNode? targetNode = null;
 
     public BattleState(FieldNpc actor) {
         this.actor = actor;
@@ -57,8 +45,14 @@ public class BattleState {
     public void Update(long tickCount) {
         if (actor.IsDead) {
             Target = null;
+            targetSelection.Set(null);
 
             return;
+        }
+
+        // Apply a script's target command before checking ordinary retention and sight.
+        if (targetSelection.Pending && targetSelection.Apply(TargetId != 0, FindNewTarget)) {
+            nextTargetSearchTick = tickCount + 500;
         }
 
         if (TargetId == 0 && TargetNode is not null && TargetType == NodeTargetType.HasAdditional && TargetNode.NoChangeWhenNoTarget) {
@@ -192,7 +186,7 @@ public class BattleState {
     }
 
     private bool ShouldKeepTarget() {
-        if (changedTargetType || TargetId == 0) {
+        if (TargetId == 0) {
             return true;
         }
 
@@ -281,5 +275,33 @@ public class BattleState {
         }
 
         Target = nextTarget;
+    }
+}
+
+internal sealed class TargetNodeSelectionState {
+    public TargetNode? Node { get; private set; }
+    public bool Pending { get; private set; }
+    public NodeTargetType TargetType => Node?.Type ?? NodeTargetType.Near;
+
+    public void Set(TargetNode? node) {
+        Node = node;
+        Pending = node is not null;
+    }
+
+    public bool Apply(bool hasTarget, Action selectTarget) {
+        if (!Pending || Node is not { } node) {
+            return false;
+        }
+
+        bool shouldSelect = hasTarget || !node.NoChangeWhenNoTarget;
+        if (shouldSelect) {
+            selectTarget();
+        }
+
+        Pending = false;
+        if (!node.NoChangeWhenNoTarget) {
+            Node = null;
+        }
+        return shouldSelect;
     }
 }
