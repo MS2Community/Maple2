@@ -46,7 +46,7 @@ public partial class MovementState {
 
         baseSpeed = isWalking ? actor.Value.Metadata.Action.WalkSpeed : actor.Value.Metadata.Action.RunSpeed;
 
-        if (actor.Animation.PlayingSequence?.Name == sequence || actor.Animation.TryPlaySequence(sequence, aniSpeed * Speed, AnimationType.Misc)) {
+        if (actor.Animation.PlayingSequence?.Name == sequence || actor.Animation.TryPlaySequence(sequence, aniSpeed, AnimationType.Misc)) {
             stateSequence = actor.Animation.PlayingSequence;
             walkSequence = stateSequence;
             walkTask = task;
@@ -185,7 +185,7 @@ public partial class MovementState {
         switch (keyName) {
             case "end":
                 if (State == ActorState.Walk) {
-                    if (actor.Animation.TryPlaySequence(stateSequence!.Name, aniSpeed * Speed, AnimationType.Misc)) {
+                    if (actor.Animation.TryPlaySequence(stateSequence!.Name, aniSpeed, AnimationType.Misc)) {
                         stateSequence = actor.Animation.PlayingSequence;
                     }
 
